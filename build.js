@@ -62,5 +62,8 @@ async function main() {
 
 // Only run when executed directly (node build.js), not when imported by tests
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
+  main().catch(err => {
+    console.error(err.message ?? err);
+    process.exit(1);
+  });
 }
