@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCloudbirderHtml } from '../build.js';
+import { parseCloudbirderHtml, applyFilters } from '../build.js';
 
 test('parseCloudbirderHtml extracts all bird fields from table rows', () => {
   const html = `
@@ -69,4 +69,35 @@ test('parseCloudbirderHtml handles plain text scientific name (no italic tag)', 
   const birds = parseCloudbirderHtml(html);
   assert.equal(birds.length, 1);
   assert.equal(birds[0].scientificName, 'Genus species');
+});
+
+const SAMPLE_BIRDS = [
+  { commonName: 'Andean Tinamou', scientificName: 'Nothoprocta pentlandii', observations: 8, endemic: false },
+  { commonName: 'Black Vulture', scientificName: 'Coragyps atratus', observations: 1871, endemic: false },
+  { commonName: 'White-winged Guan', scientificName: 'Penelope albipennis', observations: 151, endemic: true },
+];
+
+test('applyFilters removes excluded species', () => {
+  const result = applyFilters(SAMPLE_BIRDS, { exclude: ['Black Vulture'], forceInclude: [] });
+  assert.equal(result.length, 2);
+  assert.ok(!result.some(b => b.commonName === 'Black Vulture'));
+});
+
+test('applyFilters forceInclude overrides exclude', () => {
+  const result = applyFilters(SAMPLE_BIRDS, {
+    exclude: ['Andean Tinamou'],
+    forceInclude: ['Andean Tinamou'],
+  });
+  assert.equal(result.length, 3);
+  assert.ok(result.some(b => b.commonName === 'Andean Tinamou'));
+});
+
+test('applyFilters with empty config returns all birds', () => {
+  const result = applyFilters(SAMPLE_BIRDS, { exclude: [], forceInclude: [] });
+  assert.equal(result.length, 3);
+});
+
+test('applyFilters exclude is case-sensitive', () => {
+  const result = applyFilters(SAMPLE_BIRDS, { exclude: ['black vulture'], forceInclude: [] });
+  assert.equal(result.length, 3); // 'black vulture' !== 'Black Vulture', nothing excluded
 });
