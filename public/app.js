@@ -234,13 +234,18 @@ function renderControls() {
 }
 
 function startProgressUpdater() {
-  state.audio.addEventListener('timeupdate', () => {
-    const a = state.audio;
-    if (a.duration) {
-      document.getElementById('audio-progress-bar').style.width =
-        `${(a.currentTime / a.duration) * 100}%`;
+  const bar = document.getElementById('audio-progress-bar');
+  const update = () => {
+    const { currentTime, duration } = state.audio;
+    if (isFinite(duration) && duration > 0) {
+      bar.style.width = `${(currentTime / duration) * 100}%`;
     }
-  });
+  };
+  // timeupdate fires during playback; durationchange fires when the browser
+  // resolves duration from the WAV header (may happen after playback starts
+  // since xeno-canto serves WAV without Content-Length).
+  state.audio.addEventListener('timeupdate', update);
+  state.audio.addEventListener('durationchange', update);
 }
 
 function onModeToggle(mode) {
