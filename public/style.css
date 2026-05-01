@@ -67,7 +67,6 @@ body {
   align-items: center;
 }
 
-.progress-text { font-size: 13px; color: var(--muted); min-width: 60px; }
 
 .mode-toggle { display: flex; gap: 6px; }
 

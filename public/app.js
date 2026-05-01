@@ -119,7 +119,6 @@ async function fillBuffer() {
       const pos = state.currentIdx + 1 + Math.floor(Math.random() * Math.max(1, tail));
       state.playlist.splice(pos, 0, { bird, recording });
     }
-    updateProgress();
   }
   state.isFetching = false;
 }
@@ -175,7 +174,6 @@ async function prevRecording() {
 function render() {
   const entry = state.playlist[state.currentIdx];
   renderCard(entry);
-  renderProgress();
   renderControls();
   document.getElementById('eq-bars').classList.toggle('paused', !state.isPlaying);
 }
@@ -229,16 +227,6 @@ function renderCard(entry) {
   }
 }
 
-function renderProgress() {
-  const total = state.playlist.length +
-    (state.nextSpeciesIdx < state.shuffled.length ? '+' : '');
-  document.getElementById('progress').textContent =
-    `${state.currentIdx + 1} / ${total}`;
-}
-
-function updateProgress() {
-  renderProgress();
-}
 
 function renderControls() {
   document.getElementById('btn-play').textContent =
