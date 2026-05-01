@@ -67,3 +67,95 @@ async function fetchSpeciesRecordings(bird, type, maxRecordingsPerSpecies) {
   }
   return selected;
 }
+
+// Central application state. Mutated in place throughout the app.
+const state = {
+  birds: [],                 // full list from birds.json
+  shuffled: [],              // birds in shuffled order for this session
+  playlist: [],              // flat list of { bird, recording } — grows as species are fetched
+  currentIdx: 0,             // current position in playlist
+  nextSpeciesIdx: 0,         // next index in shuffled to fetch recordings for
+  isFetching: false,
+  isPlaying: false,
+  mode: 'quiz',              // 'quiz' | 'passive'
+  type: 'song',              // 'song' | 'call' | 'mix'
+  revealed: false,
+  maxRecordingsPerSpecies: 3,
+  audio: null,               // HTMLAudioElement, created on first user tap
+  progressInterval: null,    // setInterval handle for audio progress bar
+  revealTimer: null,         // setTimeout handle for auto-advance after reveal
+};
+
+// Fetches the next species (one at a time) until the playlist extends
+// PREFETCH_BUFFER entries beyond currentIdx, or all species are exhausted.
+async function fillBuffer() {
+  if (state.isFetching) return;
+  if (state.nextSpeciesIdx >= state.shuffled.length) return;
+
+  const targetLength = state.currentIdx + PREFETCH_BUFFER + 1;
+  if (state.playlist.length >= targetLength) return;
+
+  state.isFetching = true;
+  while (
+    state.nextSpeciesIdx < state.shuffled.length &&
+    state.playlist.length < targetLength
+  ) {
+    const bird = state.shuffled[state.nextSpeciesIdx++];
+    const recs = await fetchSpeciesRecordings(bird, state.type, state.maxRecordingsPerSpecies);
+    for (const recording of recs) {
+      state.playlist.push({ bird, recording });
+    }
+    updateProgress();
+  }
+  state.isFetching = false;
+}
+
+function playCurrentRecording() {
+  const entry = state.playlist[state.currentIdx];
+  if (!entry) return;
+  state.audio.src = entry.recording.file;
+  state.audio.play();
+  state.isPlaying = true;
+  render();
+}
+
+function pauseAudio() {
+  state.audio.pause();
+  state.isPlaying = false;
+  render();
+}
+
+function resumeAudio() {
+  state.audio.play();
+  state.isPlaying = true;
+  render();
+}
+
+// Advance to a specific playlist index, resetting reveal state.
+async function advanceTo(idx) {
+  if (state.revealTimer) {
+    clearTimeout(state.revealTimer);
+    state.revealTimer = null;
+  }
+  state.currentIdx = idx;
+  state.revealed = false;
+  state.audio.src = '';
+  document.getElementById('audio-progress-bar').style.width = '0%';
+
+  if (state.currentIdx >= state.playlist.length) {
+    await fillBuffer();
+  }
+  if (state.currentIdx >= state.playlist.length) return; // end of all species
+
+  render();
+  fillBuffer(); // keep buffer topped up (fire and forget)
+  playCurrentRecording();
+}
+
+async function nextRecording() {
+  await advanceTo(state.currentIdx + 1);
+}
+
+async function prevRecording() {
+  if (state.currentIdx > 0) await advanceTo(state.currentIdx - 1);
+}
