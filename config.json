@@ -2,6 +2,7 @@
   "sourceUrl": "https://cloudbirders.com/assets/us/peru/birds.html",
   "maxRecordingsPerSpecies": 1,
   "apiKey": "98bfdae408c6f9c51bb8b9047237681ae1ba7a05",
+  "preferCountry": "Peru",
   "exclude": [],
   "forceInclude": []
 }

@@ -23,23 +23,31 @@ function buildXenoCantoUrl(scientificName, type, apiKey) {
 }
 
 // Filter and rank recordings from a xeno-canto API response.
-// Returns up to `max` recordings, quality A before B, matching the type.
-function selectRecordings(recordings, type, max) {
-  return recordings
+// Recordings from preferCountry are sorted to the front within each quality tier.
+// Returns up to `max` recordings.
+function selectRecordings(recordings, type, max, preferCountry) {
+  const qualified = recordings
     .filter(r => r.q === 'A' || r.q === 'B')
     .filter(r => {
       const t = (r.type || '').toLowerCase();
       if (type === 'mix') return t.includes('song') || t.includes('call');
       return t.includes(type);
-    })
-    .sort((a, b) => a.q.localeCompare(b.q)) // 'A' < 'B' alphabetically
-    .slice(0, max);
+    });
+
+  const byQ = (a, b) => a.q.localeCompare(b.q); // 'A' < 'B'
+  if (preferCountry) {
+    const c = preferCountry.toLowerCase();
+    const preferred = qualified.filter(r => (r.cnt || '').toLowerCase() === c).sort(byQ);
+    const others    = qualified.filter(r => (r.cnt || '').toLowerCase() !== c).sort(byQ);
+    return [...preferred, ...others].slice(0, max);
+  }
+  return qualified.sort(byQ).slice(0, max);
 }
 
 // Fetches recordings for one species from xeno-canto.
 // Retries once after RETRY_DELAY ms on network failure.
 // Returns [] on second failure or if no matching recordings exist.
-async function fetchSpeciesRecordings(bird, type, maxRecordingsPerSpecies, apiKey) {
+async function fetchSpeciesRecordings(bird, type, maxRecordingsPerSpecies, apiKey, preferCountry) {
   const url = buildXenoCantoUrl(bird.scientificName, type, apiKey);
 
   const attempt = async () => {
@@ -62,7 +70,7 @@ async function fetchSpeciesRecordings(bird, type, maxRecordingsPerSpecies, apiKe
     }
   }
 
-  const selected = selectRecordings(raw, type, maxRecordingsPerSpecies);
+  const selected = selectRecordings(raw, type, maxRecordingsPerSpecies, preferCountry);
   if (selected.length === 0) {
     console.warn(`No ${type} recordings (quality A/B) found for ${bird.commonName}`);
   }
@@ -83,6 +91,7 @@ const state = {
   revealed: false,
   maxRecordingsPerSpecies: 3,
   apiKey: '',
+  preferCountry: '',
   audio: null,               // HTMLAudioElement, created on first user tap
   revealTimer: null,         // setTimeout handle for auto-advance after reveal
 };
@@ -102,7 +111,7 @@ async function fillBuffer() {
     state.playlist.length < targetLength
   ) {
     const bird = state.shuffled[state.nextSpeciesIdx++];
-    const recs = await fetchSpeciesRecordings(bird, state.type, state.maxRecordingsPerSpecies, state.apiKey);
+    const recs = await fetchSpeciesRecordings(bird, state.type, state.maxRecordingsPerSpecies, state.apiKey, state.preferCountry);
     for (const recording of recs) {
       // Insert at a random position in the unplayed tail so recordings from
       // different species are interleaved rather than grouped.
@@ -176,14 +185,19 @@ function renderCard(entry) {
   const sciEl     = document.getElementById('species-scientific');
   const typeEl    = document.getElementById('badge-type');
   const qualEl    = document.getElementById('badge-quality');
+  const locEl     = document.getElementById('recording-location');
   const revealBtn = document.getElementById('btn-reveal');
 
   if (!entry) {
     nameEl.textContent = 'Loading…';
-    sciEl.textContent = '';
+    sciEl.textContent  = '';
+    locEl.textContent  = '';
     revealBtn.style.display = 'none';
     return;
   }
+
+  const { loc, cnt } = entry.recording;
+  locEl.textContent = loc && cnt ? `${loc} · ${cnt}` : (loc || cnt || '');
 
   // Type badge label
   const rType = (entry.recording.type || '').toLowerCase();
@@ -305,8 +319,9 @@ async function init() {
   const res = await fetch('birds.json');
   const data = await res.json();
   state.maxRecordingsPerSpecies = data.maxRecordingsPerSpecies ?? 3;
-  state.apiKey  = data.apiKey ?? '';
-  state.birds   = data.birds;
+  state.apiKey        = data.apiKey ?? '';
+  state.preferCountry = data.preferCountry ?? '';
+  state.birds         = data.birds;
   state.shuffled = shuffleArray(state.birds);
 
   // Mode toggle
