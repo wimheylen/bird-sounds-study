@@ -171,6 +171,10 @@ function render() {
   renderProgress();
   renderControls();
   document.getElementById('eq-bars').classList.toggle('paused', !state.isPlaying);
+  const dur = state.audio?.duration;
+  document.getElementById('audio-progress-bar').classList.toggle(
+    'indeterminate', state.isPlaying && (!isFinite(dur) || dur <= 0)
+  );
 }
 
 function renderCard(entry) {
@@ -238,12 +242,15 @@ function startProgressUpdater() {
   const update = () => {
     const { currentTime, duration } = state.audio;
     if (isFinite(duration) && duration > 0) {
+      // Duration is known: show precise percentage and drop indeterminate style.
+      bar.classList.remove('indeterminate');
       bar.style.width = `${(currentTime / duration) * 100}%`;
     }
+    // When duration is not yet finite, render() handles the indeterminate class.
   };
   // timeupdate fires during playback; durationchange fires when the browser
-  // resolves duration from the WAV header (may happen after playback starts
-  // since xeno-canto serves WAV without Content-Length).
+  // resolves the real duration from the WAV header (xeno-canto serves WAV
+  // without Content-Length, so this can happen after playback starts).
   state.audio.addEventListener('timeupdate', update);
   state.audio.addEventListener('durationchange', update);
 }
@@ -282,14 +289,24 @@ async function onTypeToggle(type) {
   playCurrentRecording();
 }
 
-function onRecordingEnded() {
-  // In quiz mode, pause and wait for the user to reveal before advancing.
-  // In passive mode (or already revealed), advance immediately as before.
-  if (state.mode === 'quiz' && !state.revealed) {
-    state.isPlaying = false;
-    render();
-  } else {
+function scheduleAdvance() {
+  state.revealTimer = setTimeout(() => {
+    state.revealTimer = null;
     nextRecording();
+  }, AUTO_ADVANCE_DELAY);
+}
+
+function onRecordingEnded() {
+  state.isPlaying = false;
+  if (state.mode === 'passive') {
+    nextRecording();
+  } else if (state.revealed) {
+    // Name already shown — give the user a moment to read it then advance.
+    render();
+    scheduleAdvance();
+  } else {
+    // Quiz, not yet revealed — pause and wait for the user to tap REVEAL.
+    render();
   }
 }
 
@@ -297,10 +314,11 @@ function onReveal() {
   if (state.revealed) return;
   state.revealed = true;
   render();
-  state.revealTimer = setTimeout(() => {
-    state.revealTimer = null;
-    nextRecording();
-  }, AUTO_ADVANCE_DELAY);
+  // If the recording has already ended (isPlaying is false), start the
+  // auto-advance timer now. If still playing, onRecordingEnded will do it.
+  if (!state.isPlaying) {
+    scheduleAdvance();
+  }
 }
 
 function onPlayPause() {
