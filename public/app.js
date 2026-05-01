@@ -84,7 +84,6 @@ const state = {
   maxRecordingsPerSpecies: 3,
   apiKey: '',
   audio: null,               // HTMLAudioElement, created on first user tap
-  progressInterval: null,    // setInterval handle for audio progress bar
   revealTimer: null,         // setTimeout handle for auto-advance after reveal
 };
 
@@ -235,13 +234,13 @@ function renderControls() {
 }
 
 function startProgressUpdater() {
-  state.progressInterval = setInterval(() => {
+  state.audio.addEventListener('timeupdate', () => {
     const a = state.audio;
-    if (a && a.duration) {
-      const pct = (a.currentTime / a.duration) * 100;
-      document.getElementById('audio-progress-bar').style.width = `${pct}%`;
+    if (a.duration) {
+      document.getElementById('audio-progress-bar').style.width =
+        `${(a.currentTime / a.duration) * 100}%`;
     }
-  }, 500);
+  });
 }
 
 function onModeToggle(mode) {
