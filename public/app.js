@@ -159,3 +159,170 @@ async function nextRecording() {
 async function prevRecording() {
   if (state.currentIdx > 0) await advanceTo(state.currentIdx - 1);
 }
+
+function render() {
+  const entry = state.playlist[state.currentIdx];
+  renderCard(entry);
+  renderProgress();
+  renderControls();
+  document.getElementById('eq-bars').classList.toggle('paused', !state.isPlaying);
+}
+
+function renderCard(entry) {
+  const nameEl    = document.getElementById('species-name');
+  const sciEl     = document.getElementById('species-scientific');
+  const typeEl    = document.getElementById('badge-type');
+  const qualEl    = document.getElementById('badge-quality');
+  const revealBtn = document.getElementById('btn-reveal');
+
+  if (!entry) {
+    nameEl.textContent = 'Loading…';
+    sciEl.textContent = '';
+    revealBtn.style.display = 'none';
+    return;
+  }
+
+  // Type badge label
+  const rType = (entry.recording.type || '').toLowerCase();
+  typeEl.textContent = rType.includes('song') ? '♪ SONG'
+                     : rType.includes('call') ? '📣 CALL'
+                     : rType.toUpperCase() || '?';
+  qualEl.textContent = entry.recording.q;
+
+  if (state.mode === 'passive') {
+    nameEl.textContent = entry.bird.commonName;
+    sciEl.textContent  = entry.bird.scientificName;
+    revealBtn.style.display = 'none';
+    return;
+  }
+
+  // Quiz mode
+  if (!state.revealed) {
+    nameEl.textContent = '? ? ?';
+    sciEl.textContent  = '';
+    revealBtn.textContent = 'REVEAL NAME';
+    revealBtn.className = 'reveal-btn';
+    revealBtn.style.display = '';
+  } else {
+    nameEl.textContent = entry.bird.commonName;
+    sciEl.textContent  = entry.bird.scientificName;
+    revealBtn.textContent = '✓ REVEALED';
+    revealBtn.className = 'reveal-btn revealed';
+    revealBtn.style.display = '';
+  }
+}
+
+function renderProgress() {
+  const total = state.playlist.length +
+    (state.nextSpeciesIdx < state.shuffled.length ? '+' : '');
+  document.getElementById('progress').textContent =
+    `${state.currentIdx + 1} / ${total}`;
+}
+
+function updateProgress() {
+  renderProgress();
+}
+
+function renderControls() {
+  document.getElementById('btn-play').textContent =
+    state.isPlaying ? '⏸' : '▶';
+}
+
+function startProgressUpdater() {
+  state.progressInterval = setInterval(() => {
+    const a = state.audio;
+    if (a && a.duration) {
+      const pct = (a.currentTime / a.duration) * 100;
+      document.getElementById('audio-progress-bar').style.width = `${pct}%`;
+    }
+  }, 500);
+}
+
+function onModeToggle(mode) {
+  state.mode = mode;
+  state.revealed = false;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  render();
+}
+
+async function onTypeToggle(type) {
+  if (type === state.type) return;
+  state.type = type;
+
+  // Reset entire playlist and restart from scratch
+  if (state.revealTimer) { clearTimeout(state.revealTimer); state.revealTimer = null; }
+  state.audio.src = '';
+  state.playlist        = [];
+  state.currentIdx      = 0;
+  state.nextSpeciesIdx  = 0;
+  state.revealed        = false;
+  state.isFetching      = false;
+  state.shuffled        = shuffleArray(state.birds);
+
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.type === type);
+  });
+  document.getElementById('audio-progress-bar').style.width = '0%';
+
+  render();
+  await fillBuffer();
+  playCurrentRecording();
+}
+
+function onReveal() {
+  if (state.revealed) return;
+  state.revealed = true;
+  render();
+  state.revealTimer = setTimeout(() => {
+    state.revealTimer = null;
+    nextRecording();
+  }, AUTO_ADVANCE_DELAY);
+}
+
+function onPlayPause() {
+  if (state.isPlaying) pauseAudio();
+  else resumeAudio();
+}
+
+async function init() {
+  const res = await fetch('birds.json');
+  const data = await res.json();
+  state.maxRecordingsPerSpecies = data.maxRecordingsPerSpecies ?? 3;
+  state.birds   = data.birds;
+  state.shuffled = shuffleArray(state.birds);
+
+  // Mode toggle
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => onModeToggle(btn.dataset.mode));
+  });
+
+  // Type toggle
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => onTypeToggle(btn.dataset.type));
+  });
+
+  // Playback controls
+  document.getElementById('btn-play').addEventListener('click', onPlayPause);
+  document.getElementById('btn-prev').addEventListener('click', prevRecording);
+  document.getElementById('btn-next').addEventListener('click', nextRecording);
+  document.getElementById('btn-reveal').addEventListener('click', onReveal);
+
+  // Tap-to-start overlay — also unlocks autoplay on mobile
+  document.getElementById('overlay').addEventListener('click', async () => {
+    state.audio = new Audio();
+    state.audio.addEventListener('ended', nextRecording);
+
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+
+    startProgressUpdater();
+
+    render(); // show "Loading…" state immediately
+    await fillBuffer();
+    playCurrentRecording();
+  }, { once: true });
+}
+
+init();
