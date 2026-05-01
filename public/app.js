@@ -259,6 +259,7 @@ async function onTypeToggle(type) {
   state.nextSpeciesIdx  = 0;
   state.revealed        = false;
   state.isFetching      = false;
+  state.isPlaying       = false;
   state.shuffled        = shuffleArray(state.birds);
 
   document.querySelectorAll('.type-btn').forEach(b => {
