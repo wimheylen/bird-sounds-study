@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bird Sounds Study</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="overlay" class="overlay">
+    <div class="overlay-content">
+      <div class="overlay-icon">🐦</div>
+      <h1>Bird Sounds Study</h1>
+      <p>Tap to begin</p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+
+    <header class="header">
+      <div id="progress" class="progress-text">— / —</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="quiz">QUIZ</button>
+        <button class="mode-btn" data-mode="passive">PASSIVE</button>
+      </div>
+    </header>
+
+    <div class="card" id="species-card">
+      <div class="card-icon">🐦</div>
+      <div id="species-name" class="species-name">Loading…</div>
+      <div id="species-scientific" class="species-scientific"></div>
+      <div class="badges">
+        <span id="badge-type" class="badge badge-type">♪ SONG</span>
+        <span id="badge-quality" class="badge badge-quality">A</span>
+      </div>
+      <div class="eq-bars paused" id="eq-bars">
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+      </div>
+      <button id="btn-reveal" class="reveal-btn" style="display:none">REVEAL NAME</button>
+    </div>
+
+    <div class="type-toggle">
+      <button class="type-btn active" data-type="song">SONG</button>
+      <button class="type-btn" data-type="call">CALL</button>
+      <button class="type-btn" data-type="mix">MIX</button>
+    </div>
+
+    <div class="audio-progress">
+      <div id="audio-progress-bar" class="audio-progress-bar"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-prev" class="ctrl-btn">⏮</button>
+      <button id="btn-play" class="ctrl-btn ctrl-btn--main">▶</button>
+      <button id="btn-next" class="ctrl-btn">⏭</button>
+    </div>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
