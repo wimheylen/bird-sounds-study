@@ -38,7 +38,7 @@ export function applyFilters(birds, { exclude, forceInclude }) {
 
 async function main() {
   const config = JSON.parse(await readFile('config.json', 'utf8'));
-  const { sourceUrl, maxRecordingsPerSpecies = 3, exclude = [], forceInclude = [] } = config;
+  const { sourceUrl, maxRecordingsPerSpecies = 3, apiKey = '', exclude = [], forceInclude = [] } = config;
 
   console.log(`Fetching ${sourceUrl}…`);
   const res = await fetch(sourceUrl);
@@ -55,7 +55,7 @@ async function main() {
   console.log(`After filters: ${filtered.length} species`);
 
   await mkdir('public', { recursive: true });
-  const output = { maxRecordingsPerSpecies, birds: filtered };
+  const output = { maxRecordingsPerSpecies, apiKey, birds: filtered };
   await writeFile('public/birds.json', JSON.stringify(output, null, 2));
   console.log(`✓ Wrote public/birds.json`);
 }

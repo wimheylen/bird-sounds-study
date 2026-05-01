@@ -1,6 +1,7 @@
 {
   "sourceUrl": "https://cloudbirders.com/assets/us/peru/birds.html",
   "maxRecordingsPerSpecies": 3,
+  "apiKey": "YOUR_XENO_CANTO_API_KEY",
   "exclude": [],
   "forceInclude": []
 }

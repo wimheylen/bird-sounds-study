@@ -15,10 +15,10 @@ function shuffleArray(arr) {
 // Build the xeno-canto API URL for a scientific name and recording type.
 // type: 'song' | 'call' | 'mix'
 // For mix, no type filter is sent to the API; client-side filtering handles it.
-function buildXenoCantoUrl(scientificName, type) {
+function buildXenoCantoUrl(scientificName, type, apiKey) {
   const encoded = encodeURIComponent(scientificName);
   const typeFilter = type === 'mix' ? '' : `+type:${type}`;
-  return `https://xeno-canto.org/api/2/recordings?query=${encoded}${typeFilter}`;
+  return `https://xeno-canto.org/api/3/recordings?query=${encoded}${typeFilter}&key=${encodeURIComponent(apiKey)}`;
 }
 
 // Filter and rank recordings from a xeno-canto API response.
@@ -38,8 +38,8 @@ function selectRecordings(recordings, type, max) {
 // Fetches recordings for one species from xeno-canto.
 // Retries once after RETRY_DELAY ms on network failure.
 // Returns [] on second failure or if no matching recordings exist.
-async function fetchSpeciesRecordings(bird, type, maxRecordingsPerSpecies) {
-  const url = buildXenoCantoUrl(bird.scientificName, type);
+async function fetchSpeciesRecordings(bird, type, maxRecordingsPerSpecies, apiKey) {
+  const url = buildXenoCantoUrl(bird.scientificName, type, apiKey);
 
   const attempt = async () => {
     const res = await fetch(url);
@@ -81,6 +81,7 @@ const state = {
   type: 'song',              // 'song' | 'call' | 'mix'
   revealed: false,
   maxRecordingsPerSpecies: 3,
+  apiKey: '',
   audio: null,               // HTMLAudioElement, created on first user tap
   progressInterval: null,    // setInterval handle for audio progress bar
   revealTimer: null,         // setTimeout handle for auto-advance after reveal
@@ -101,7 +102,7 @@ async function fillBuffer() {
     state.playlist.length < targetLength
   ) {
     const bird = state.shuffled[state.nextSpeciesIdx++];
-    const recs = await fetchSpeciesRecordings(bird, state.type, state.maxRecordingsPerSpecies);
+    const recs = await fetchSpeciesRecordings(bird, state.type, state.maxRecordingsPerSpecies, state.apiKey);
     for (const recording of recs) {
       state.playlist.push({ bird, recording });
     }
@@ -291,6 +292,7 @@ async function init() {
   const res = await fetch('birds.json');
   const data = await res.json();
   state.maxRecordingsPerSpecies = data.maxRecordingsPerSpecies ?? 3;
+  state.apiKey  = data.apiKey ?? '';
   state.birds   = data.birds;
   state.shuffled = shuffleArray(state.birds);
 
