@@ -278,6 +278,17 @@ async function onTypeToggle(type) {
   playCurrentRecording();
 }
 
+function onRecordingEnded() {
+  // In quiz mode, pause and wait for the user to reveal before advancing.
+  // In passive mode (or already revealed), advance immediately as before.
+  if (state.mode === 'quiz' && !state.revealed) {
+    state.isPlaying = false;
+    render();
+  } else {
+    nextRecording();
+  }
+}
+
 function onReveal() {
   if (state.revealed) return;
   state.revealed = true;
@@ -320,7 +331,7 @@ async function init() {
   // Tap-to-start overlay — also unlocks autoplay on mobile
   document.getElementById('overlay').addEventListener('click', async () => {
     state.audio = new Audio();
-    state.audio.addEventListener('ended', nextRecording);
+    state.audio.addEventListener('ended', onRecordingEnded);
 
     document.getElementById('overlay').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
