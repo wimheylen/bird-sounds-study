@@ -132,10 +132,10 @@ body {
 .badge-quality { color: var(--muted); }
 
 .recording-location {
-  font-size: 11px;
-  color: var(--dim);
+  font-size: 13px;
+  color: var(--muted);
   text-align: center;
-  min-height: 14px;
+  min-height: 16px;
 }
 
 /* ── Equalizer bars ───────────────────────────────────── */
