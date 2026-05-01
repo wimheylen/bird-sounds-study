@@ -16,9 +16,10 @@ function shuffleArray(arr) {
 // type: 'song' | 'call' | 'mix'
 // For mix, no type filter is sent to the API; client-side filtering handles it.
 function buildXenoCantoUrl(scientificName, type, apiKey) {
-  const encoded = encodeURIComponent(scientificName);
-  const typeFilter = type === 'mix' ? '' : `+type:${type}`;
-  return `https://xeno-canto.org/api/3/recordings?query=${encoded}${typeFilter}&key=${encodeURIComponent(apiKey)}`;
+  const [genus, species = ''] = scientificName.split(' ');
+  const terms = [`gen:${genus}`, `sp:${species}`];
+  if (type !== 'mix') terms.push(`type:${type}`);
+  return `https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(terms.join(' '))}&key=${encodeURIComponent(apiKey)}`;
 }
 
 // Filter and rank recordings from a xeno-canto API response.
