@@ -86,7 +86,7 @@ const state = {
   nextSpeciesIdx: 0,         // next index in shuffled to fetch recordings for
   isFetching: false,
   isPlaying: false,
-  mode: 'quiz',              // 'quiz' | 'passive'
+  mode: 'quiz',              // 'quiz' | 'shuffle'
   type: 'mix',               // 'song' | 'call' | 'mix'
   revealed: false,
   maxRecordingsPerSpecies: 3,
@@ -204,7 +204,7 @@ function renderCard(entry) {
                      : rType.toUpperCase() || '?';
   qualEl.textContent = entry.recording.q;
 
-  if (state.mode === 'passive') {
+  if (state.mode === 'shuffle') {
     nameEl.textContent = entry.bird.commonName;
     sciEl.textContent  = entry.bird.scientificName;
     revealBtn.style.display = 'none';
@@ -275,7 +275,7 @@ function scheduleAdvance() {
 
 function onRecordingEnded() {
   state.isPlaying = false;
-  if (state.mode === 'passive') {
+  if (state.mode === 'shuffle') {
     nextRecording();
   } else if (state.revealed) {
     // Name already shown — give the user a moment to read it then advance.
