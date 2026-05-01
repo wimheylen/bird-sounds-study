@@ -208,34 +208,6 @@ body {
   color: #fff;
 }
 
-/* ── Audio progress bar ───────────────────────────────── */
-
-.audio-progress {
-  height: 3px;
-  background: var(--card);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.audio-progress-bar {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 2px;
-  width: 0%;
-  transition: width 0.5s linear;
-}
-
-.audio-progress-bar.indeterminate {
-  width: 30%;
-  transition: none;
-  animation: progress-slide 1.4s ease-in-out infinite;
-}
-
-@keyframes progress-slide {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(333%); }
-}
-
 /* ── Playback controls ────────────────────────────────── */
 
 .controls {

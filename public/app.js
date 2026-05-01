@@ -79,7 +79,7 @@ const state = {
   isFetching: false,
   isPlaying: false,
   mode: 'quiz',              // 'quiz' | 'passive'
-  type: 'song',              // 'song' | 'call' | 'mix'
+  type: 'mix',               // 'song' | 'call' | 'mix'
   revealed: false,
   maxRecordingsPerSpecies: 3,
   apiKey: '',
@@ -145,8 +145,6 @@ async function advanceTo(idx) {
   state.currentIdx = idx;
   state.revealed = false;
   state.audio.src = '';
-  document.getElementById('audio-progress-bar').style.width = '0%';
-
   if (state.currentIdx >= state.playlist.length) {
     await fillBuffer();
   }
@@ -171,10 +169,6 @@ function render() {
   renderProgress();
   renderControls();
   document.getElementById('eq-bars').classList.toggle('paused', !state.isPlaying);
-  const dur = state.audio?.duration;
-  document.getElementById('audio-progress-bar').classList.toggle(
-    'indeterminate', state.isPlaying && (!isFinite(dur) || dur <= 0)
-  );
 }
 
 function renderCard(entry) {
@@ -237,23 +231,6 @@ function renderControls() {
     state.isPlaying ? '⏸' : '▶';
 }
 
-function startProgressUpdater() {
-  const bar = document.getElementById('audio-progress-bar');
-  const update = () => {
-    const { currentTime, duration } = state.audio;
-    if (isFinite(duration) && duration > 0) {
-      // Duration is known: show precise percentage and drop indeterminate style.
-      bar.classList.remove('indeterminate');
-      bar.style.width = `${(currentTime / duration) * 100}%`;
-    }
-    // When duration is not yet finite, render() handles the indeterminate class.
-  };
-  // timeupdate fires during playback; durationchange fires when the browser
-  // resolves the real duration from the WAV header (xeno-canto serves WAV
-  // without Content-Length, so this can happen after playback starts).
-  state.audio.addEventListener('timeupdate', update);
-  state.audio.addEventListener('durationchange', update);
-}
 
 function onModeToggle(mode) {
   state.mode = mode;
@@ -282,8 +259,6 @@ async function onTypeToggle(type) {
   document.querySelectorAll('.type-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.type === type);
   });
-  document.getElementById('audio-progress-bar').style.width = '0%';
-
   render();
   await fillBuffer();
   playCurrentRecording();
@@ -357,8 +332,6 @@ async function init() {
 
     document.getElementById('overlay').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
-
-    startProgressUpdater();
 
     render(); // show "Loading…" state immediately
     await fillBuffer();
