@@ -105,7 +105,11 @@ async function fillBuffer() {
     const bird = state.shuffled[state.nextSpeciesIdx++];
     const recs = await fetchSpeciesRecordings(bird, state.type, state.maxRecordingsPerSpecies, state.apiKey);
     for (const recording of recs) {
-      state.playlist.push({ bird, recording });
+      // Insert at a random position in the unplayed tail so recordings from
+      // different species are interleaved rather than grouped.
+      const tail = state.playlist.length - state.currentIdx;
+      const pos = state.currentIdx + 1 + Math.floor(Math.random() * Math.max(1, tail));
+      state.playlist.splice(pos, 0, { bird, recording });
     }
     updateProgress();
   }
